@@ -102,9 +102,48 @@ Local check of the core (needs elastix 5.0.1):
 ELASTIX_DIR=/path/to/elastix-5.0.1-linux python tests/test_synthetic.py
 ```
 
-## Status
+## Baseline results
 
-- Initial TRE of all 10 DIR-Lab cases matches the values published by DIR-Lab (data loading verified).
-- First full run: 20 of 25 cases registered normally (e.g. copd1 1.86 mm, copd9 1.53 mm, Lung250M 054 1.82 mm).
-  copd3–copd7 failed in the rigid step because of a carina detection error, now fixed.
-- A full re-run with the fixed code is in progress; the results table will be added here.
+Mean TRE in mm over the landmarks inside the TLC mask (all landmarks fell inside). Run of 2026-12-18,
+all 25 cases in LPS orientation. Initial TRE of the DIR-Lab cases equals the published values.
+
+| Dataset | Cases | Initial | Rigid | Final | Final P95 |
+|---|---|---|---|---|---|
+| DIR-Lab COPDGene | 10 | 23.36 | 15.60 | **2.34** | 8.36 |
+| Lung250M-4B | 15 | 14.37 | 10.44 | **2.42** | 6.41 |
+| All | 25 | 17.96 | 12.51 | **2.39** | 7.19 |
+
+The baseline is at about **2.4 mm** mean TRE, against the 1 mm goal. Errors have long tails
+(P95 up to 14 mm in copd2, copd8, copd9, case_055, case_097).
+
+<details><summary>Per-case results</summary>
+
+| Dataset | Case | Landmarks | Initial | Rigid | Final | Final P95 | Final max |
+|---|---|---|---|---|---|---|---|
+| DIR-Lab COPDGene | copd1 | 300 | 26.33 | 16.66 | **1.83** | 5.40 | 12.47 |
+| DIR-Lab COPDGene | copd10 | 300 | 21.81 | 21.79 | **2.20** | 7.06 | 14.32 |
+| DIR-Lab COPDGene | copd2 | 300 | 21.79 | 18.08 | **4.05** | 13.97 | 19.46 |
+| DIR-Lab COPDGene | copd3 | 300 | 12.64 | 8.41 | **1.40** | 3.35 | 5.60 |
+| DIR-Lab COPDGene | copd4 | 300 | 29.58 | 16.59 | **1.94** | 5.26 | 12.59 |
+| DIR-Lab COPDGene | copd5 | 300 | 30.08 | 21.17 | **2.10** | 6.84 | 11.90 |
+| DIR-Lab COPDGene | copd6 | 300 | 28.46 | 12.31 | **2.50** | 10.41 | 15.58 |
+| DIR-Lab COPDGene | copd7 | 300 | 21.60 | 12.20 | **1.56** | 4.04 | 9.69 |
+| DIR-Lab COPDGene | copd8 | 300 | 26.46 | 16.44 | **2.97** | 14.31 | 22.93 |
+| DIR-Lab COPDGene | copd9 | 300 | 14.86 | 12.35 | **2.84** | 12.95 | 17.98 |
+| Lung250M-4B | case_054 | 79 | 12.71 | 11.99 | **1.82** | 3.81 | 5.60 |
+| Lung250M-4B | case_055 | 99 | 19.57 | 19.24 | **3.86** | 13.30 | 38.93 |
+| Lung250M-4B | case_056 | 99 | 25.96 | 15.23 | **2.33** | 4.54 | 7.84 |
+| Lung250M-4B | case_094 | 100 | 21.53 | 14.68 | **2.15** | 4.76 | 45.98 |
+| Lung250M-4B | case_097 | 100 | 15.82 | 18.35 | **2.95** | 13.98 | 19.82 |
+| Lung250M-4B | case_114 | 100 | 7.63 | 5.09 | **1.68** | 4.68 | 6.07 |
+| Lung250M-4B | case_115 | 100 | 10.93 | 5.77 | **2.15** | 3.83 | 6.60 |
+| Lung250M-4B | case_116 | 99 | 14.21 | 11.08 | **1.99** | 4.84 | 9.45 |
+| Lung250M-4B | case_117 | 100 | 11.03 | 6.56 | **2.48** | 8.42 | 10.67 |
+| Lung250M-4B | case_118 | 100 | 11.18 | 8.73 | **2.85** | 5.19 | 6.74 |
+| Lung250M-4B | case_119 | 100 | 22.33 | 10.13 | **2.62** | 6.75 | 13.84 |
+| Lung250M-4B | case_120 | 100 | 8.85 | 5.91 | **1.96** | 5.49 | 11.48 |
+| Lung250M-4B | case_121 | 100 | 11.80 | 9.84 | **3.13** | 7.62 | 17.75 |
+| Lung250M-4B | case_122 | 100 | 12.03 | 8.80 | **1.75** | 4.77 | 8.33 |
+| Lung250M-4B | case_123 | 100 | 9.92 | 5.26 | **2.56** | 4.20 | 7.16 |
+
+</details>
