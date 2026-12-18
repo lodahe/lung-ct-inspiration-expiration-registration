@@ -230,11 +230,15 @@ def clean_airway(aw, spacing_xyz, max_area_mm2=1500.0, log=print):
     return largest_cc(aw)
 
 def superior_is_low_z(aw):
-    """Trachea end = the end of the airway z-range whose slices hold one component."""
+    """Trachea end = the end of the airway z-range with the larger cross-section: one wide tube
+    (trachea, ~2-3 cm2) against a few thin bronchi at the lung base. (Counting components alone
+    fails when only one basal bronchus reaches the last slices.)"""
     zs = np.nonzero(aw.any(axis=(1, 2)))[0]
-    cnt = lambda z: ndi.label(aw[z])[1]
-    lo = np.mean([cnt(z) for z in zs[:10]]); hi = np.mean([cnt(z) for z in zs[-10:]])
-    return lo <= hi
+    def biggest(z):
+        lab, n = ndi.label(aw[z])
+        return ndi.sum(aw[z], lab, range(1, n + 1)).max() if n else 0
+    lo = np.mean([biggest(z) for z in zs[:10]]); hi = np.mean([biggest(z) for z in zs[-10:]])
+    return lo >= hi
 
 def _skeleton(aw):
     from skimage.morphology import skeletonize

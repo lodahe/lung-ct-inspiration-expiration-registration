@@ -18,7 +18,8 @@ Fixed image = TLC, moving image = FRC, as in TLC2FRC_Mapper. No affine step (aff
 2. **Main airway tree**: airway surface by marching cubes (σ = 0.6). The main carina and the two
    main-bronchus ends are found on the airway skeleton; a split counts as the carina only if both
    subtrees are lung-sized (the smaller holds ≥ 20 % of the larger), so side branches and edge
-   artefacts on the trachea are skipped. The trachea is trimmed to 90 % of the shorter trachea above the carina.
+   artefacts on the trachea are skipped. The trachea end is the end of the airway with the larger
+   single cross-section. The trachea is trimmed to 90 % of the shorter trachea above the carina.
 3. **Rigid**: point-to-point ICP between TLC and FRC main-tree surface points, started from the 3 points
    (carina, left end, right end). 1000 iterations / 1000 landmarks / 0.01 mm. Written as an elastix
    `EulerTransform` centred at the TLC carina.
@@ -53,6 +54,11 @@ Notebooks are numbered in run order. Each one ends with a cell that saves Drive 
 
 EMPIRE10 and the COPDgene cases of Lung250M are skipped (no public landmarks or images in `imagesTs`).
 
+All cases are stored in one voxel orientation, **LPS** (x → patient left, y → posterior, z → head), the
+convention TLC2FRC_Mapper assumes. Notebook 01 converts every dataset (DIR-Lab is LPI, Lung250M-4B is RAS)
+and converts landmarks and cached segmentations with it; the original grid is kept in `meta.json` and the
+original landmarks in `landmarks_orig.csv`.
+
 DIR-Lab `.img` notes (handled in notebook 01): int16, values stored as HU + 1024 with −2000 outside the
 scan circle, slice 0 = top of the chest. Wrong HU or head–foot orientation makes TotalSegmentator label the lungs as abdomen.
 
@@ -70,8 +76,9 @@ CTBD_Registration_Eval/
 │     └─ <dataset>/<case>/
 │        ├─ tlc.nii.gz               fixed image (int16 HU)
 │        ├─ frc.nii.gz               moving image
-│        ├─ landmarks.csv            tlc_x,tlc_y,tlc_z,frc_x,frc_y,frc_z in mm (0-based voxel × spacing)
-│        └─ meta.json                spacing, shape, landmark count, initial TRE, source
+│        ├─ landmarks.csv            tlc_x,tlc_y,tlc_z,frc_x,frc_y,frc_z in mm (0-based LPS voxel × spacing)
+│        ├─ landmarks_orig.csv       landmarks in the original voxel order
+│        └─ meta.json                spacing, shape, orientation, original grid, landmark count, initial TRE, source
 ├─ seg/<dataset>/<case>/{TLC,FRC}/   TotalSegmentator outputs (cache)
 ├─ results/
 │  ├─ tre_summary.csv                one row per case
