@@ -1,0 +1,12 @@
+# data and results are never committed
+data/
+seg/
+results/
+*.nii
+*.nii.gz
+*.mhd
+*.raw
+*.zip
+*.pth
+__pycache__/
+.ipynb_checkpoints/

@@ -1,0 +1,8 @@
+numpy
+scipy
+scikit-image
+nibabel
+pandas
+matplotlib
+TotalSegmentator
+# elastix 5.0.1 binary: https://github.com/SuperElastix/elastix/releases/tag/5.0.1
