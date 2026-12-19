@@ -37,8 +37,11 @@ exactly like the tool.
 notebooks/
   01_CTBD_data_setup.ipynb             # download + standardise datasets (CPU runtime)
   02_CTBD_registration_baseline.ipynb  # segmentation, registration, TRE (GPU only for new segmentations)
+  07_CTBD_keypoint_corrfield.ipynb     # corrField keypoint correspondences + TRE (L4 GPU)
+  08_CTBD_keypoint_elastix.ipynb       # elastix B-spline + corrField keypoint term (CPU)
 src/
   ctbd_core.py                         # registration core (port of TLC2FRC_Mapper step 0)
+  ctbd_keypoint.py                     # corrField driver, 1 mm lung grid, mapping to FRC mm
 tests/
   test_synthetic.py                    # synthetic end-to-end check with real elastix
 ```
@@ -101,6 +104,19 @@ Local check of the core (needs elastix 5.0.1):
 ```
 ELASTIX_DIR=/path/to/elastix-5.0.1-linux python tests/test_synthetic.py
 ```
+
+## Keypoint registration (towards ~1 mm)
+
+The best published DIR-Lab COPDGene results (Rühaak et al. 2017, IEEE TMI, Table I) are 0.82 mm
+(corrField keypoints + dense NGF/curvature registration), 0.96 mm (isoPTV), 1.03 mm (LDDMM) and
+1.08 mm (corrField alone). They find large motion by a discrete search at keypoints, deform inside the
+lungs only, use MIND/NGF similarity and a fine final resolution.
+
+- `07` runs corrField ([Lung250M-4B code](https://github.com/multimodallearning/Lung250M-4B), pinned,
+  Apache-2.0) after our rigid ICP + affine (from `05`), on a 1 mm grid over the TLC lungs, and reports
+  TRE of the corrField field. It starts with a synthetic self-test of the coordinate chain.
+- `08` adds the keypoint pairs to the tool's elastix B-spline as `CorrespondingPointsEuclideanDistanceMetric`
+  (thoracic mask 16 mm grid, and lung mask 8 mm grid).
 
 ## Baseline results
 
