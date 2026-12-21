@@ -39,6 +39,7 @@ notebooks/
   02_CTBD_registration_baseline.ipynb  # segmentation, registration, TRE (GPU only for new segmentations)
   07_CTBD_keypoint_corrfield.ipynb     # corrField keypoint correspondences + TRE (L4 GPU)
   08_CTBD_keypoint_elastix.ipynb       # elastix B-spline + corrField keypoint term (CPU)
+  09_CTBD_landmark_check.ipynb         # flag reference landmarks inconsistent with their neighbours (CPU)
 src/
   ctbd_core.py                         # registration core (port of TLC2FRC_Mapper step 0)
   ctbd_keypoint.py                     # corrField driver, 1 mm lung grid, mapping to FRC mm
