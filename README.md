@@ -40,11 +40,14 @@ notebooks/
   07_CTBD_keypoint_corrfield.ipynb     # corrField keypoint correspondences + TRE (L4 GPU)
   08_CTBD_keypoint_elastix.ipynb       # elastix B-spline + corrField keypoint term (CPU)
   09_CTBD_landmark_check.ipynb         # flag reference landmarks inconsistent with their neighbours (CPU)
+  10_CTBD_motion_analysis.ipynb        # what changes between TLC and FRC: lung, lobe, local, airways (CPU)
 src/
   ctbd_core.py                         # registration core (port of TLC2FRC_Mapper step 0)
   ctbd_keypoint.py                     # corrField driver, 1 mm lung grid, mapping to FRC mm
+  ctbd_motion.py                       # motion models, motion code, airway branch changes
 tests/
   test_synthetic.py                    # synthetic end-to-end check with real elastix
+  test_motion.py                       # motion analysis on fields with a known answer
 ```
 
 Notebooks are numbered in run order. Each one ends with a cell that saves Drive and stops the Colab runtime.
@@ -118,6 +121,14 @@ lungs only, use MIND/NGF similarity and a fine final resolution.
   TRE of the corrField field. It starts with a synthetic self-test of the coordinate chain.
 - `08` adds the keypoint pairs to the tool's elastix B-spline as `CorrespondingPointsEuclideanDistanceMetric`
   (thoracic mask 16 mm grid, and lung mask 8 mm grid).
+
+## Motion analysis (what changes between TLC and FRC)
+
+`10` takes the `kp8_lung` fields from `08`, removes the rigid airway ICP (patient position), and explains the
+remaining motion by one affine, five lobe-rigid motions, five lobe affines, or the full field. Each model is scored
+on the manual landmarks. It also reports airway branch changes (length, direction, branching angle), where local
+motion remains, and, leave-one-out, how many numbers a motion code needs for an unseen patient. The fields are
+saved on a 4 mm grid as training targets. Results go to `results/motion/`.
 
 ## Baseline results
 
