@@ -35,6 +35,15 @@ def pack_scan(ct, lung, sp, grid=GRID, step=STEP):
     return np.stack([(x[0] + 700) / 300, (x[1] + 700) / 300, x[2]]).astype(np.float16), ctr, half
 
 
+def half_turn(d):
+    """Turn a packed case by 180 degrees about the head-foot axis through the grid centre (in place)."""
+    s = np.array([-1, -1, 1]); f = lambda q: (q - d['ctr']) * s + d['ctr']
+    d['scan'] = d['scan'][:, :, ::-1, ::-1].copy(); d['v'] = d['v'] * s
+    for n in ('p', 'lm_t', 'lm_f'):
+        if n in d:
+            d[n] = f(d[n])
+
+
 def orient_points(vox_t, vox_f, lung_t, lung_f):
     """The dataset's correspondences are voxel indices of the original files, whose axes can run the other way.
     Returns both sets on our LPS grid, using the axis flips that put the points inside both lung masks."""

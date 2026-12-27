@@ -149,6 +149,10 @@ against their neighbours; pairs with more than 15 % inconsistent points are left
 `field = (1 − level) × (average motion + correction from the scan)` with 5-fold cross-validation. DIR-Lab is test-only.
 Results go to `results/model/`.
 
+Lung250M-4B cases 114–123 are stored turned by 180° about the head–foot axis (their original headers do not match the image, so notebook 01
+could not correct it). `13` turns them back on loading. TLC and FRC are turned together, so their TRE is still valid, but left/right and
+front/back labels in earlier analyses (03, 10) are unreliable for these 10 cases.
+
 Before training (DIR-Lab, cubic fields fitted to correspondences, true level given, lung pose removed; mean field error): no motion 12.1 mm,
 average motion scaled by the level 6.9 mm (the same with 15 or with 86 training pairs), a cubic field fitted to each patient's own motion 3.4 mm.
 More pairs do not improve the average, so any further gain has to come from the individual scan.

@@ -15,6 +15,15 @@ def test_pack_scan_keeps_positions():
     assert w.sum() > 3000 and np.abs(hu - want)[w].max() < 3        # a 2-voxel mean is centred half a voxel off
 
 
+def test_half_turn():
+    lung = np.zeros((60, 60, 70), bool); lung[10:50, 5:50, 8:60] = 1
+    ct = np.where(lung, rng.normal(-800, 50, lung.shape), 0); g = (32, 32, 40); p = rng.uniform(40, 120, (50, 3)); v = rng.normal(0, 5, (50, 3))
+    a, ca, h = D.pack_scan(ct, lung, (3., 3., 3.), g, 8.); r = lambda q: q[:, ::-1, ::-1]; n = np.array([69 * 3, 59 * 3, 0]); s = np.array([-1, -1, 1])
+    b, cb, _ = D.pack_scan(r(ct), r(lung), (3., 3., 3.), g, 8.); d = dict(scan=b, ctr=cb, p=p * s + n, v=v * s, lm_t=p * s + n)
+    D.half_turn(d)
+    assert np.abs(d['scan'] - a).max() < .02 and np.allclose(d['p'] - cb, p - ca) and np.allclose(d['v'], v) and np.allclose(d['lm_t'], d['p'])
+
+
 def test_orientation_and_outliers():
     m = np.zeros((60, 70, 80), bool); m[5:40, 8:50, 20:75] = 1; m[5:20, 8:30, 20:40] = 0
     v = np.argwhere(m)[rng.permutation(m.sum())[:3000], ::-1].astype(float); n = np.array([80, 70, 60])
