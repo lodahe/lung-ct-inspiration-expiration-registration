@@ -41,6 +41,7 @@ notebooks/
   08_CTBD_keypoint_elastix.ipynb       # elastix B-spline + corrField keypoint term (CPU)
   09_CTBD_landmark_check.ipynb         # flag reference landmarks inconsistent with their neighbours (CPU)
   10_CTBD_motion_analysis.ipynb        # what changes between TLC and FRC: lung, lobe, local, airways (CPU)
+  11_CTBD_training_pairs.ipynb         # find Lung250M-4B training pairs with a large volume change (CPU)
 src/
   ctbd_core.py                         # registration core (port of TLC2FRC_Mapper step 0)
   ctbd_keypoint.py                     # corrField driver, 1 mm lung grid, mapping to FRC mm
@@ -129,6 +130,11 @@ remaining motion by one affine, five lobe-rigid motions, five lobe affines, or t
 on the manual landmarks. It also reports airway branch changes (length, direction, branching angle), where local
 motion remains, and, leave-one-out, how many numbers a motion code needs for an unseen patient. The fields are
 saved on a 4 mm grid as training targets. Results go to `results/motion/`.
+
+Result (25 cases, mean landmark error in mm): airway-rigid only 12.5, one affine 5.6, lobe affines 3.3, full field 1.7.
+The airway ICP leaves a lung-wide tilt of up to 16 degrees, so training targets should have the lung pose removed
+(`ctbd_motion.remove_lung_pose`). Only 5 of the 15 non-DIR-Lab pairs change lung volume by more than 18 %; `11` looks
+for more such pairs in the Lung250M-4B training images and stores them in `data/train_cases/`.
 
 ## Baseline results
 

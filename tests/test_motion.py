@@ -28,6 +28,8 @@ def test_rigid_and_rotation():
     p = rng.normal(0, 40, (500, 3)); u = p @ R.T + [1, 2, 3] - p
     m = M.fit_rigid_disp(p, u)
     assert np.allclose(M.eval_disp(m, p), u) and abs(M.rotation_deg(m[1]) - 12) < 1e-6
+    v, _ = M.remove_lung_pose(p, u)
+    assert np.allclose(v, 0)
 
 
 def test_jacobian_axes():

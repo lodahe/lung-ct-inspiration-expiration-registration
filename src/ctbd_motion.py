@@ -36,6 +36,13 @@ def eval_disp(m, p):
     return (p - c) @ G + b
 
 
+def remove_lung_pose(p, u):
+    """Take the best rigid motion of the whole lung out of u. Returns (u without pose, (c, G, b) of the pose).
+    The airway ICP leaves a lung-wide tilt (up to 16 deg on the 25 cases) that is pose, not breathing."""
+    c, G, b = m = fit_rigid_disp(p, u)
+    return (p + u - c - b) @ (G.T + np.eye(3)) + c - p, m
+
+
 def rotation_deg(G):
     """Rotation angle of the polar decomposition of I + G^T."""
     U, _, Vt = np.linalg.svd(np.eye(3) + G.T)
