@@ -42,13 +42,17 @@ notebooks/
   09_CTBD_landmark_check.ipynb         # flag reference landmarks inconsistent with their neighbours (CPU)
   10_CTBD_motion_analysis.ipynb        # what changes between TLC and FRC: lung, lobe, local, airways (CPU)
   11_CTBD_training_pairs.ipynb         # collect Lung250M-4B training pairs and their breathing level (CPU)
+  12_CTBD_pack_training_data.ipynb     # one small file per pair: 4 mm scan, breathing level, measured motion (CPU)
+  13_CTBD_train_motion_model.ipynb     # TLC + breathing level -> deformation field, scored on DIR-Lab (GPU)
 src/
   ctbd_core.py                         # registration core (port of TLC2FRC_Mapper step 0)
   ctbd_keypoint.py                     # corrField driver, 1 mm lung grid, mapping to FRC mm
   ctbd_motion.py                       # motion models, motion code, airway branch changes
+  ctbd_model.py                        # training data, average-motion baseline, 3D U-Net
 tests/
   test_synthetic.py                    # synthetic end-to-end check with real elastix
   test_motion.py                       # motion analysis on fields with a known answer
+  test_model.py                        # data packing, baseline and network on known answers
 ```
 
 Notebooks are numbered in run order. Each one ends with a cell that saves Drive and stops the Colab runtime.
@@ -136,6 +140,18 @@ The airway ICP leaves a lung-wide tilt of up to 16 degrees, so training targets 
 (`ctbd_motion.remove_lung_pose`). Only 5 of the 15 non-DIR-Lab pairs change lung volume by more than 18 %; `11` collects
 more pairs from the Lung250M-4B training images into `data/train_cases/` and measures each pair's breathing level
 (FRC / TLC lung volume), the second input of the planned model.
+
+## Motion model (TLC + breathing level → deformation field)
+
+`12` packs each pair into `data/model_inputs/<case>.npz` (scan on a 4 mm grid, level, points with their measured motion, lung pose removed).
+The public pairs use the correspondences that come with Lung250M-4B (`corrfieldTr.zip`), checked against both lung masks and
+against their neighbours; pairs with more than 15 % inconsistent points are left out. `13` trains
+`field = (1 − level) × (average motion + correction from the scan)` with 5-fold cross-validation. DIR-Lab is test-only.
+Results go to `results/model/`.
+
+Before training (DIR-Lab, cubic fields fitted to correspondences, true level given, lung pose removed; mean field error): no motion 12.1 mm,
+average motion scaled by the level 6.9 mm (the same with 15 or with 86 training pairs), a cubic field fitted to each patient's own motion 3.4 mm.
+More pairs do not improve the average, so any further gain has to come from the individual scan.
 
 ## Baseline results
 
