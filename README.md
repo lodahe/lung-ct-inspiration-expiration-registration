@@ -44,15 +44,18 @@ notebooks/
   11_CTBD_training_pairs.ipynb         # collect Lung250M-4B training pairs and their breathing level (CPU)
   12_CTBD_pack_training_data.ipynb     # one small file per pair: 4 mm scan, breathing level, measured motion (CPU)
   13_CTBD_train_motion_model.ipynb     # TLC + breathing level -> deformation field, scored on DIR-Lab (GPU)
+  14_CTBD_review_part1.ipynb           # method review on 22 cases: carina-aligned, rigid, thoracic/lung mask, affine (CPU)
 src/
   ctbd_core.py                         # registration core (port of TLC2FRC_Mapper step 0)
   ctbd_keypoint.py                     # corrField driver, 1 mm lung grid, mapping to FRC mm
   ctbd_motion.py                       # motion models, motion code, airway branch changes
   ctbd_model.py                        # training data, average-motion baseline, 3D U-Net
+  ctbd_review.py                       # method review: combined dataset, carina alignment, runs, summary
 tests/
   test_synthetic.py                    # synthetic end-to-end check with real elastix
   test_motion.py                       # motion analysis on fields with a known answer
   test_model.py                        # data packing, baseline and network on known answers
+  test_review.py                       # runs notebook 14 on synthetic cases with real elastix
 ```
 
 Notebooks are numbered in run order. Each one ends with a cell that saves Drive and stops the Colab runtime.
@@ -168,6 +171,21 @@ First training run (2026-12-27, 93 training pairs, true level given, lung pose r
 
 The networks overfit (training error keeps falling after about 1,500 of 3,000 steps, the error on unseen patients does not), and the CT
 adds nothing over the lung shape. On DIR-Lab, a wrong level of 0.05 costs 0.1–0.3 mm and of 0.10 costs 0.6–1.1 mm (CT network).
+
+## Method review (22 cases)
+
+`14` is part 1 of a review that runs every method again on one combined dataset, `data/ctbd22/` (written by the notebook):
+DIR-Lab COPDGene (10), and from Lung250M-4B L2R-LungCT (054–056), TCIA-Ventilation (094, 097) and TCIA-NLST
+(114, 115, 116, 119, 121, 122, 123). The NLST cases are turned back by 180° (images, masks and landmarks), and a check that
+the heart lies in front of the lung centre stops any case with a wrong orientation.
+
+- **No registration** is no longer corner alignment. TLC is shifted so that its main carina (lower end of the trachea, found on
+  the airway skeleton) lies on the FRC carina; no rotation. Corner alignment depends on where each scan was cropped. The upper end of the trachea is not used because it
+  is only the edge of the scan.
+- **Compared**: carina-aligned, rigid airway ICP, and the B-spline baseline with thoracic or lung mask, each with and without affine.
+- Results go to `results/review_part1/` (`per_case.csv`, `summary.csv`, `paired_vs_baseline.csv`, `carina_check.png`, transforms).
+
+Part 2 (corrField against elastix) uses the mask and affine choice from part 1.
 
 ## Baseline results
 
