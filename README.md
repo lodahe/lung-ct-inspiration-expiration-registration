@@ -157,6 +157,18 @@ Before training (DIR-Lab, cubic fields fitted to correspondences, true level giv
 average motion scaled by the level 6.9 mm (the same with 15 or with 86 training pairs), a cubic field fitted to each patient's own motion 3.4 mm.
 More pairs do not improve the average, so any further gain has to come from the individual scan.
 
+First training run (2026-12-27, 93 training pairs, true level given, lung pose removed; mean field error in mm):
+
+| Method | Cross-validation (93) | DIR-Lab test (10) |
+|---|---|---|
+| no motion | 8.40 | 12.10 |
+| average motion × (1 − level) | 4.96 | 6.84 |
+| network, lung shape only | 4.79 | **6.17** |
+| network, CT | 4.97 | 6.73 |
+
+The networks overfit (training error keeps falling after about 1,500 of 3,000 steps, the error on unseen patients does not), and the CT
+adds nothing over the lung shape. On DIR-Lab, a wrong level of 0.05 costs 0.1–0.3 mm and of 0.10 costs 0.6–1.1 mm (CT network).
+
 ## Baseline results
 
 Mean TRE in mm over the landmarks inside the TLC mask (all landmarks fell inside). Run of 2026-12-18,
