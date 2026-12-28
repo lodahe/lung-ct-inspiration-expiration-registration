@@ -46,8 +46,10 @@ notebooks/
   13_CTBD_train_motion_model.ipynb     # TLC + breathing level -> deformation field, scored on DIR-Lab (GPU)
   14_CTBD_review_part1.ipynb           # method review on 22 cases: carina-aligned, rigid, thoracic/lung mask, affine (CPU)
   15_CTBD_review_lung_tlc_only.ipynb   # same review, lung mask on TLC only, 21 cases (CPU)
+  16_CTBD_review_controls.ipynb         # control experiments: mask x grid x keypoints, corrField, 19 cases (CPU)
 src/
   ctbd_core.py                         # registration core (port of TLC2FRC_Mapper step 0)
+  ctbd_controls.py                     # control experiments of notebook 16
   ctbd_keypoint.py                     # corrField driver, 1 mm lung grid, mapping to FRC mm
   ctbd_motion.py                       # motion models, motion code, airway branch changes
   ctbd_model.py                        # training data, average-motion baseline, 3D U-Net
@@ -200,7 +202,9 @@ Part 1 result (mean TRE in mm; case_055 left out because its FRC scan is cropped
 The lung mask on both scans is accurate but fails in copd2 and copd5 (copd4 only without affine). In copd2 and copd5 the airway ICP leaves a
 rotation error of 15° and 10° against the landmarks. `15` tests the lung mask on TLC only.
 
-Part 2 (corrField against elastix) uses the mask and affine choice from these results.
+`16` is the control experiment on 19 cases (without copd2, copd5 and case_055): thoracic or lung mask, 16 or 8 mm B-spline grid, with and
+without the corrField keypoints from `07`, all from the rigid + affine transform of part 1 with the same mask, next to corrField itself.
+Results go to `results/review_controls/` (`summary.csv`, `per_case.csv`, `effects.csv` with one setting changed at a time, transforms).
 
 ## Baseline results
 
