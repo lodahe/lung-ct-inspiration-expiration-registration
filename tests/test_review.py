@@ -1,4 +1,4 @@
-"""Runs every cell of notebook 14 on small synthetic scans with a known motion: one normal case and one
+"""Runs every cell of notebooks 14 and 15 on small synthetic scans with a known motion: one normal case and one
 case stored turned by 180 degrees. Needs ELASTIX_DIR (extracted elastix-5.0.1-linux)."""
 import contextlib, io, json, os, re, shutil, sys, tempfile
 import numpy as np, pandas as pd, nibabel as nib
@@ -66,16 +66,18 @@ pd.DataFrame(index).to_csv(os.path.join(ROOT, 'data', 'cases', 'index.csv'), ind
 os.makedirs(os.path.join(ROOT, 'results'))
 pd.DataFrame([dict(case='copd1', rigid=1.0, final=1.0)]).to_csv(os.path.join(ROOT, 'results', 'tre_summary.csv'), index=False)
 
-nb = json.load(open(os.path.join(HERE, '..', 'notebooks', '14_CTBD_review_part1.ipynb')))
-cells = [''.join(c['source']) for c in nb['cells'] if c['cell_type'] == 'code']
-assert 'runtime.unassign()' in cells[-1]
-for name in ('ctbd_core', 'ctbd_review'):        # the notebook must carry the current source files
-    src = open(os.path.join(HERE, '..', 'src', name + '.py')).read()
-    assert any(c.startswith(f'%%writefile /content/{name}.py') and c.split('\n', 1)[1].strip() == src.strip() for c in cells), name + ' in notebook 14 is out of date'
+def notebook_cells(name):
+    nb = json.load(open(os.path.join(HERE, '..', 'notebooks', name)))
+    cells = [''.join(c['source']) for c in nb['cells'] if c['cell_type'] == 'code']
+    assert 'runtime.unassign()' in cells[-1]
+    for mod in ('ctbd_core', 'ctbd_review'):     # the notebook must carry the current source files
+        src = open(os.path.join(HERE, '..', 'src', mod + '.py')).read()
+        assert any(c.startswith(f'%%writefile /content/{mod}.py') and c.split('\n', 1)[1].strip() == src.strip() for c in cells), f'{mod} in {name} is out of date'
+    return cells
 
-def run_notebook():
+def run_notebook(name='14_CTBD_review_part1.ipynb'):
     env = dict(display=lambda x: print(x.to_string() if hasattr(x, 'to_string') else x))
-    for c in cells[1:-1]:                        # without the Drive mount and the auto-stop
+    for c in notebook_cells(name)[1:-1]:         # without the Drive mount and the auto-stop
         if c.startswith('%%writefile'):
             path, body = c.split('\n', 1); open(os.path.join(TMP, os.path.basename(path)), 'w').write(body); continue
         if c.startswith('# 3)'):
@@ -109,4 +111,15 @@ buf = io.StringIO()
 with contextlib.redirect_stdout(buf):
     run_notebook()
 assert '=====' not in buf.getvalue() and 'built in' not in buf.getvalue()
-print('notebook 14: all checks passed')
+# notebook 15 on top of part 1: two more methods, and no FRC mask is passed to elastix
+env = run_notebook('15_CTBD_review_lung_tlc_only.ipynb')
+P = env['per_case']; print(P.T)
+new = list(env['rv'].TLC_ONLY)
+assert list(P.columns) == list(env['rv'].ALL_METHODS) and (P[new] < 2.0).all().all()
+log = lambda part, m: open(os.path.join(ROOT, 'results', part, 'copd1', env['rv'].slug(m), 'elastix.log')).read()
+assert '-mMask    unspecified' in log('review_part1b', new[0]) and '-mMask    unspecified' not in log('review_part1', 'Baseline (lung)')
+assert '-fMask    unspecified' not in log('review_part1b', new[0])
+with contextlib.redirect_stdout(io.StringIO()) as buf:
+    run_notebook('15_CTBD_review_lung_tlc_only.ipynb')
+assert '=====' not in buf.getvalue()
+print('notebooks 14 and 15: all checks passed')

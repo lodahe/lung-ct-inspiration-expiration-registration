@@ -45,6 +45,7 @@ notebooks/
   12_CTBD_pack_training_data.ipynb     # one small file per pair: 4 mm scan, breathing level, measured motion (CPU)
   13_CTBD_train_motion_model.ipynb     # TLC + breathing level -> deformation field, scored on DIR-Lab (GPU)
   14_CTBD_review_part1.ipynb           # method review on 22 cases: carina-aligned, rigid, thoracic/lung mask, affine (CPU)
+  15_CTBD_review_lung_tlc_only.ipynb   # same review, lung mask on TLC only, 21 cases (CPU)
 src/
   ctbd_core.py                         # registration core (port of TLC2FRC_Mapper step 0)
   ctbd_keypoint.py                     # corrField driver, 1 mm lung grid, mapping to FRC mm
@@ -55,7 +56,7 @@ tests/
   test_synthetic.py                    # synthetic end-to-end check with real elastix
   test_motion.py                       # motion analysis on fields with a known answer
   test_model.py                        # data packing, baseline and network on known answers
-  test_review.py                       # runs notebook 14 on synthetic cases with real elastix
+  test_review.py                       # runs notebooks 14 and 15 on synthetic cases with real elastix
 ```
 
 Notebooks are numbered in run order. Each one ends with a cell that saves Drive and stops the Colab runtime.
@@ -185,7 +186,21 @@ the heart lies in front of the lung centre stops any case with a wrong orientati
 - **Compared**: carina-aligned, rigid airway ICP, and the B-spline baseline with thoracic or lung mask, each with and without affine.
 - Results go to `results/review_part1/` (`per_case.csv`, `summary.csv`, `paired_vs_baseline.csv`, `carina_check.png`, transforms).
 
-Part 2 (corrField against elastix) uses the mask and affine choice from part 1.
+Part 1 result (mean TRE in mm; case_055 left out because its FRC scan is cropped):
+
+| Method | 21 cases | Without copd2, copd4, copd5 |
+|---|---|---|
+| No registration (carina aligned) | 14.45 | 13.80 |
+| Rigid airway ICP | 13.05 | 12.12 |
+| Baseline (thoracic) | 2.31 | 2.25 |
+| Baseline (lung) | 3.73 | 2.13 |
+| Baseline (lung) + affine | 3.47 | 2.02 |
+| Baseline (thoracic) + affine | 2.22 | 2.15 |
+
+The lung mask on both scans is accurate but fails in copd2 and copd5 (copd4 only without affine). In copd2 and copd5 the airway ICP leaves a
+rotation error of 15° and 10° against the landmarks. `15` tests the lung mask on TLC only.
+
+Part 2 (corrField against elastix) uses the mask and affine choice from these results.
 
 ## Baseline results
 

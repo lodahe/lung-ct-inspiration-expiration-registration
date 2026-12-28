@@ -14,6 +14,12 @@ METHODS = {
     'Baseline (lung) + affine': ('lung', True),
     'Baseline (thoracic) + affine': ('thoracic', True),
 }
+# notebook 15: lung mask on TLC only, no mask on FRC
+TLC_ONLY = {
+    'Baseline (lung, TLC only)': ('lung', False),
+    'Baseline (lung, TLC only) + affine': ('lung', True),
+}
+ALL_METHODS = {**METHODS, **TLC_ONLY}
 SCANS = {'tlc': 'TLC', 'frc': 'FRC'}
 
 def slug(method):
@@ -133,7 +139,7 @@ def write_translation(path, shift, size_xyz, sp):
 def run_method(st, method, out_dir, lung_fixed_only=False, log=print):
     """Map the TLC landmarks to FRC with one method. Saves the transform(s) and per-landmark errors."""
     t0 = time.time(); os.makedirs(out_dir, exist_ok=True)
-    spec, shift = METHODS[method], np.array(st['info']['carina_shift'])
+    spec, shift = ALL_METHODS[method], np.array(st['info']['carina_shift'])
     if spec is None:
         if method.startswith('No registration'):
             mapped = st['p_t'] + shift
@@ -151,7 +157,7 @@ def run_method(st, method, out_dir, lung_fixed_only=False, log=print):
             pfiles.append(os.path.join(wd, name))
             with open(pfiles[-1], 'w') as fh:
                 fh.write(text)
-        mm = None if (mask == 'lung' and lung_fixed_only) else st['files'][f'frc_{mask}']
+        mm = None if method in TLC_ONLY or (mask == 'lung' and lung_fixed_only) else st['files'][f'frc_{mask}']
         try:
             final = run_elastix(st['files']['fixed'], st['files']['moving'], wd, pfiles, t0=st['rigid'],
                                 fmask=st['files'][f'tlc_{mask}'], mmask=mm, log=log)
@@ -178,7 +184,7 @@ def save_transforms(wd, rigid, out_dir):
 # ---------------------------------------------------------------- summary
 def summarise(runs):
     """runs: one row per case x method. Returns the per-case table, the group summary and the paired comparison."""
-    order = [m for m in METHODS if m in set(runs.method)]
+    order = [m for m in ALL_METHODS if m in set(runs.method)]
     runs = runs.assign(failed=runs['mean'].isna())
     per_case = runs.pivot(index=['group', 'case'], columns='method', values='mean').reindex(columns=order)
     # only cases where every method ran, so that all means cover the same cases
@@ -191,13 +197,13 @@ def summarise(runs):
         for m in order:
             d = ok[(ok.method == m) & ((ok.group == g) | (g == 'All'))].set_index(['group', 'case'])
             if len(d):
-                worse = int((d['mean'] > rigid.loc[d.index]).sum()) if rigid is not None and METHODS[m] else np.nan
+                worse = int((d['mean'] > rigid.loc[d.index]).sum()) if rigid is not None and ALL_METHODS[m] else np.nan
                 rows.append(dict(group=g, method=m, cases=len(d), mean=d['mean'].mean(), median_of_cases=d['mean'].median(),
                                  landmark_median=d['median'].mean(), p95=d['p95'].mean(), worst_case=d['mean'].max(), worse_than_rigid=worse))
     paired = []
     base = 'Baseline (thoracic)'
     if base in order:
-        for m in [m for m in order if METHODS[m] and m != base]:
+        for m in [m for m in order if ALL_METHODS[m] and m != base]:
             d = (per_case.loc[done, m] - per_case.loc[done, base])
             paired.append(dict(method=m, cases=len(d), better=int((d < 0).sum()), worse=int((d > 0).sum()),
                                median_change=d.median(), mean_change=d.mean(), wilcoxon_p=wilcoxon_p(d)))
@@ -231,7 +237,7 @@ def plot_carinas(case_dirs, infos, path, cols=4):
 def plot_methods(runs, path):
     """One dot per case, black bar = median of the cases, log scale."""
     import matplotlib.pyplot as plt
-    order = [m for m in METHODS if m in set(runs.method)]
+    order = [m for m in ALL_METHODS if m in set(runs.method)]
     r = runs.dropna(subset=['mean'])
     r = r.assign(group=r.group.replace({'L2R-LungCT': 'L2R + Ventilation', 'TCIA-Ventilation': 'L2R + Ventilation'}))   # 3 + 2 cases
     fig, ax = plt.subplots(figsize=(9, 0.62 * len(order) + 1.6))
