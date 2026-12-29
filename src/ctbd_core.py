@@ -53,6 +53,11 @@ BSPLINE_PARAMETERS = """(FixedInternalImagePixelType "float")
 (WriteResultImage "false")
 """
 
+# Ablation only (not in the tool's step 0): an affine stage between rigid and B-spline, same metric,
+# optimiser, pyramid and sampling as the B-spline parameters above.
+AFFINE_PARAMETERS = BSPLINE_PARAMETERS.replace('(Transform "BSplineTransform")', '(Transform "AffineTransform")') \
+    .replace('(FinalGridSpacingInPhysicalUnits 16)\n', '') + '(AutomaticTransformInitialization "false")\n(AutomaticScalesEstimation "true")\n'
+
 def write_mhd(arr_zyx, spacing_xyz, path, met='MET_SHORT', dtype=np.int16):
     """MetaImage with Origin 0 and identity direction (exactly like mhd_for_hdr / mhd_for_mask)."""
     raw = os.path.splitext(path)[0] + '.raw'
@@ -71,15 +76,22 @@ def write_mhd(arr_zyx, spacing_xyz, path, met='MET_SHORT', dtype=np.int16):
 def write_mask_mhd(mask_zyx, spacing_xyz, path):
     return write_mhd(mask_zyx.astype(np.uint8), spacing_xyz, path, 'MET_UCHAR', np.uint8)
 
-def run_elastix(fixed_mhd, moving_mhd, out_dir, param_file, t0=None, fmask=None, mmask=None, log=print):
+def run_elastix(fixed_mhd, moving_mhd, out_dir, param_file, t0=None, fmask=None, mmask=None, fpoints=None, mpoints=None, log=print):
+    """param_file: one file or a list (stages run in order; the last TransformParameters.N.txt chains them).
+    fpoints/mpoints: corresponding point files (physical mm) for CorrespondingPointsEuclideanDistanceMetric."""
     os.makedirs(out_dir, exist_ok=True)
-    cmd = [ELASTIX, '-f', fixed_mhd, '-m', moving_mhd, '-out', out_dir, '-p', param_file]
+    pfs = [param_file] if isinstance(param_file, str) else list(param_file)
+    cmd = [ELASTIX, '-f', fixed_mhd, '-m', moving_mhd, '-out', out_dir]
+    for pf in pfs:
+        cmd += ['-p', pf]
     if t0:
         cmd += ['-t0', t0]
     if fmask:
         cmd += ['-fMask', fmask]
     if mmask:
         cmd += ['-mMask', mmask]
+    if fpoints:
+        cmd += ['-fp', fpoints, '-mp', mpoints]
     t = time.time()
     r = subprocess.run(cmd, capture_output=True, text=True, env=_env_for(ELASTIX))
     if r.returncode != 0:
@@ -87,7 +99,7 @@ def run_elastix(fixed_mhd, moving_mhd, out_dir, param_file, t0=None, fmask=None,
         tail = ''.join(open(lg, errors='replace').readlines()[-30:]) if os.path.exists(lg) else r.stdout[-3000:]
         raise RuntimeError('elastix failed (exit %s)\n%s' % (r.returncode, tail))
     log('  elastix finished in %.1f min' % ((time.time() - t) / 60))
-    return os.path.join(out_dir, 'TransformParameters.0.txt')
+    return os.path.join(out_dir, 'TransformParameters.%d.txt' % (len(pfs) - 1))
 
 # ---------------------------------------------------------------- elastix.py: transform_points
 _OUT = re.compile(r"OutputPoint\s*=\s*\[\s*([^\]]+?)\s*\]")
@@ -432,9 +444,10 @@ def associate_vertices(mask, verts_mm, site_xyz, sp_xyz):
     return lab[z, y, x].astype(np.int64) - 1
 
 # ---------------------------------------------------------------- full step 0 for one case pair
-def register_pair(tlc, frc, sp, aw_t, aw_f, mask_t, mask_f, wd, param_file=None, log=print):
-    """tlc/frc: CT arrays (z,y,x); aw_*: airway masks; mask_*: thoracic masks. Returns paths + info.
-    Same order as the tool: Load (+Adjust Trachea) -> Rigid Register -> Update -> Parameters -> Register."""
+def register_pair(tlc, frc, sp, aw_t, aw_f, mask_t, mask_f, wd, param_file=None, affine=False, log=print):
+    """tlc/frc: CT arrays (z,y,x); aw_*: airway masks; mask_*: registration masks. Returns paths + info.
+    Same order as the tool: Load (+Adjust Trachea) -> Rigid Register -> Update -> Parameters -> Register.
+    affine=True (ablation): rigid -> affine -> B-spline in one elastix call."""
     os.makedirs(wd, exist_ok=True)
     c1 = AirwayCase('Case 1 (fixed, TLC)', aw_t, sp, log=log)
     c2 = AirwayCase('Case 2 (moving, FRC)', aw_f, sp, log=log)
@@ -455,7 +468,11 @@ def register_pair(tlc, frc, sp, aw_t, aw_f, mask_t, mask_f, wd, param_file=None,
         shutil.copy2(param_file, pfile); log('  using parameters from %s' % param_file)
     else:
         open(pfile, 'w').write(BSPLINE_PARAMETERS)    # the tool's default (Parameters button)
-    out = run_elastix(f_mhd, m_mhd, wd, pfile, t0=init, fmask=fm, mmask=mm, log=log)
+    pfiles = [pfile]
+    if affine:
+        afile = os.path.join(wd, 'AffineParameters.txt'); open(afile, 'w').write(AFFINE_PARAMETERS)
+        pfiles = [afile, pfile]
+    out = run_elastix(f_mhd, m_mhd, wd, pfiles, t0=init, fmask=fm, mmask=mm, log=log)
     final = os.path.join(wd, 'TransformParameters.0.Thoracic.txt')
     shutil.copy2(out, final)
     for f in (f_mhd, m_mhd):                        # big images are not kept
