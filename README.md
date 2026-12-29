@@ -206,6 +206,18 @@ rotation error of 15° and 10° against the landmarks. `15` tests the lung mask 
 without the corrField keypoints from `07`, all from the rigid + affine transform of part 1 with the same mask, next to corrField itself.
 Results go to `results/review_controls/` (`summary.csv`, `per_case.csv`, `effects.csv` with one setting changed at a time, transforms).
 
+Result (mean TRE in mm):
+
+| Method | 19 cases | DIR-Lab (8) | Lung250M-4B (11) |
+|---|---|---|---|
+| Baseline (thoracic) + affine, 16 / 8 mm | 2.14 / 2.31 | 1.91 / 2.07 | 2.30 / 2.49 |
+| Baseline (lung) + affine, 16 / 8 mm | 2.02 / 2.18 | 1.69 / 2.02 | 2.25 / 2.29 |
+| corrField | 1.65 | 1.05 | 2.08 |
+| kp16_thor / kp16_lung | 1.73 / 1.73 | 1.20 / 1.20 | 2.11 / 2.12 |
+| kp8_thor / kp8_lung | 1.65 / 1.66 | 1.07 / 1.06 | 2.08 / 2.10 |
+
+Keypoints give the largest gain. An 8 mm grid helps only with keypoints. The mask matters only without keypoints.
+
 ## Baseline results
 
 Mean TRE in mm over the landmarks inside the TLC mask (all landmarks fell inside). Run of 2026-12-18,
