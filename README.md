@@ -47,6 +47,7 @@ notebooks/
   14_CTBD_review_part1.ipynb           # method review on 22 cases: carina-aligned, rigid, thoracic/lung mask, affine (CPU)
   15_CTBD_review_lung_tlc_only.ipynb   # same review, lung mask on TLC only, 21 cases (CPU)
   16_CTBD_review_controls.ipynb        # control experiments: mask x grid x keypoints, corrField, 19 cases (CPU)
+  17_CTBD_review_kp8_copd2_copd5.ipynb # kp8_thor on the two cases left out of 16 (CPU)
 src/
   ctbd_core.py                         # registration core (port of TLC2FRC_Mapper step 0)
   ctbd_controls.py                     # control experiments of notebook 16
@@ -58,7 +59,7 @@ tests/
   test_synthetic.py                    # synthetic end-to-end check with real elastix
   test_motion.py                       # motion analysis on fields with a known answer
   test_model.py                        # data packing, baseline and network on known answers
-  test_review.py                       # runs notebooks 14, 15 and 16 on synthetic cases with real elastix
+  test_review.py                       # runs notebooks 14 to 17 on synthetic cases with real elastix
 ```
 
 Notebooks are numbered in run order. Each one ends with a cell that saves Drive and stops the Colab runtime.
@@ -236,7 +237,7 @@ Effect of one change at a time (mean change in mm, negative = better):
 - The mask matters only without keypoints.
 - Folding (`folded_pct`) of the 8 mm keypoint runs reaches 0.5–1.2 % of the lung in case_054 and case_056, whose FRC scans are cropped, and at most
   0.23 % elsewhere. It was not measured for corrField.
-- copd2, copd5 and case_055 are not part of these means.
+- copd2, copd5 and case_055 are not part of these means. `17` runs kp8_thor on copd2 and copd5 with the same settings.
 
 <details><summary>Per-case mean TRE (all baselines with affine)</summary>
 

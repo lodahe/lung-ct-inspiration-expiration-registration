@@ -1,4 +1,4 @@
-"""Runs every cell of notebooks 14, 15 and 16 on small synthetic scans with a known motion: one normal case and one
+"""Runs every cell of notebooks 14 to 17 on small synthetic scans with a known motion: one normal case and one
 case stored turned by 180 degrees. Needs ELASTIX_DIR (extracted elastix-5.0.1-linux)."""
 import contextlib, io, json, os, re, shutil, sys, tempfile
 import numpy as np, pandas as pd, nibabel as nib
@@ -77,12 +77,12 @@ def notebook_cells(name):
     nb = json.load(open(os.path.join(HERE, '..', 'notebooks', name)))
     cells = [''.join(c['source']) for c in nb['cells'] if c['cell_type'] == 'code']
     assert 'runtime.unassign()' in cells[-1]
-    for mod in ('ctbd_core', 'ctbd_review') + (('ctbd_controls',) if name.startswith('16') else ()):     # the notebook must carry the current source files
+    for mod in ('ctbd_core', 'ctbd_review') + (('ctbd_controls',) if name[:2] in ('16', '17') else ()):     # the notebook must carry the current source files
         src = open(os.path.join(HERE, '..', 'src', mod + '.py')).read()
         assert any(c.startswith(f'%%writefile /content/{mod}.py') and c.split('\n', 1)[1].strip() == src.strip() for c in cells), f'{mod} in {name} is out of date'
     return cells
 
-def run_notebook(name='14_CTBD_review_part1.ipynb'):
+def run_notebook(name='14_CTBD_review_part1.ipynb', settings=''):
     env = dict(display=lambda x: print(x.to_string() if hasattr(x, 'to_string') else x))
     for c in notebook_cells(name)[1:-1]:         # without the Drive mount and the auto-stop
         if c.startswith('%%writefile'):
@@ -91,7 +91,7 @@ def run_notebook(name='14_CTBD_review_part1.ipynb'):
             env['ELX_DIR'] = os.environ['ELASTIX_DIR']; continue
         c = c.replace("'/content/work'", repr(os.path.join(TMP, 'work'))).replace("'/content'", repr(TMP))
         if c.startswith('# 2)'):
-            c = 'ROOT = %r\n' % ROOT + c + "\nDATASET = {'dirlab_copdgene': ['copd1', 'copd2'], 'lung250m4b': ['case_114']}"   # copd2 does not exist
+            c = 'ROOT = %r\n' % ROOT + c + "\nDATASET = {'dirlab_copdgene': ['copd1', 'copd2'], 'lung250m4b': ['case_114']}" + settings   # copd2 does not exist
         exec(compile(c, c.split('\n')[0], 'exec'), env)
     return env
 
@@ -161,4 +161,11 @@ assert ct.folded_percent(f, lung, st['sp'], os.path.join(TMP, 'pts')) > 1
 with contextlib.redirect_stdout(io.StringIO()) as buf:
     run_notebook('16_CTBD_review_controls.ipynb')
 assert '=====' not in buf.getvalue()
-print('notebooks 14, 15 and 16: all checks passed')
+# notebook 17: kp8_thor on extra cases; here copd1 plays the added case, so the result must repeat notebook 16
+kp16 = P.loc[('DIR-Lab COPDGene', 'copd1'), 'kp8_thor']
+before = open(os.path.join(ROOT, 'results', 'review_controls', 'runs.csv')).read()
+env = run_notebook('17_CTBD_review_kp8_copd2_copd5.ipynb', "\nCASES = ['copd1']")
+assert set(env['runs'].method) == {'corrField', 'kp8_thor'} and abs(env['runs'].set_index('method')['mean']['kp8_thor'] - kp16) < 1e-6
+assert abs(env['means'].loc['kp8_thor'].iloc[2] - P['kp8_thor'].mean()) < 1e-6 and list(env['ctrl_cases']) == ['case_114']
+assert open(os.path.join(ROOT, 'results', 'review_controls', 'runs.csv')).read() == before
+print('notebooks 14 to 17: all checks passed')
