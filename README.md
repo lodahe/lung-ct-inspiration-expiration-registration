@@ -46,7 +46,7 @@ notebooks/
   13_CTBD_train_motion_model.ipynb     # TLC + breathing level -> deformation field, scored on DIR-Lab (GPU)
   14_CTBD_review_part1.ipynb           # method review on 22 cases: carina-aligned, rigid, thoracic/lung mask, affine (CPU)
   15_CTBD_review_lung_tlc_only.ipynb   # same review, lung mask on TLC only, 21 cases (CPU)
-  16_CTBD_review_controls.ipynb         # control experiments: mask x grid x keypoints, corrField, 19 cases (CPU)
+  16_CTBD_review_controls.ipynb        # control experiments: mask x grid x keypoints, corrField, 19 cases (CPU)
 src/
   ctbd_core.py                         # registration core (port of TLC2FRC_Mapper step 0)
   ctbd_controls.py                     # control experiments of notebook 16
@@ -58,7 +58,7 @@ tests/
   test_synthetic.py                    # synthetic end-to-end check with real elastix
   test_motion.py                       # motion analysis on fields with a known answer
   test_model.py                        # data packing, baseline and network on known answers
-  test_review.py                       # runs notebooks 14 and 15 on synthetic cases with real elastix
+  test_review.py                       # runs notebooks 14, 15 and 16 on synthetic cases with real elastix
 ```
 
 Notebooks are numbered in run order. Each one ends with a cell that saves Drive and stops the Colab runtime.
@@ -206,17 +206,63 @@ rotation error of 15° and 10° against the landmarks. `15` tests the lung mask 
 without the corrField keypoints from `07`, all from the rigid + affine transform of part 1 with the same mask, next to corrField itself.
 Results go to `results/review_controls/` (`summary.csv`, `per_case.csv`, `effects.csv` with one setting changed at a time, transforms).
 
-Result (mean TRE in mm):
+Result (mean TRE in mm; P95 is the mean over cases; no registration failed):
 
-| Method | 19 cases | DIR-Lab (8) | Lung250M-4B (11) |
-|---|---|---|---|
-| Baseline (thoracic) + affine, 16 / 8 mm | 2.14 / 2.31 | 1.91 / 2.07 | 2.30 / 2.49 |
-| Baseline (lung) + affine, 16 / 8 mm | 2.02 / 2.18 | 1.69 / 2.02 | 2.25 / 2.29 |
-| corrField | 1.65 | 1.05 | 2.08 |
-| kp16_thor / kp16_lung | 1.73 / 1.73 | 1.20 / 1.20 | 2.11 / 2.12 |
-| kp8_thor / kp8_lung | 1.65 / 1.66 | 1.07 / 1.06 | 2.08 / 2.10 |
+| Method | 19 cases | DIR-Lab (8) | Lung250M-4B (11) | P95 | Worst case |
+|---|---|---|---|---|---|
+| No registration (carina aligned) | 14.27 | 15.96 | 13.03 | 28.15 | 22.71 |
+| Rigid airway ICP | 12.36 | 14.59 | 10.73 | 25.31 | 21.79 |
+| Baseline (thoracic) | 2.23 | 2.16 | 2.29 | 6.61 | 3.13 |
+| Baseline (lung) | 2.27 | 2.32 | 2.24 | 7.03 | 4.97 |
+| Baseline (thoracic) + affine | 2.14 | 1.91 | 2.30 | 6.06 | 3.13 |
+| Baseline (lung) + affine | 2.02 | 1.69 | 2.25 | 5.42 | 3.00 |
+| Baseline (thoracic) + affine, 8 mm | 2.31 | 2.07 | 2.49 | 6.95 | 3.49 |
+| Baseline (lung) + affine, 8 mm | 2.18 | 2.02 | 2.29 | 6.61 | 3.74 |
+| **corrField** | **1.65** | **1.05** | **2.08** | **3.72** | **2.77** |
+| kp16_thor | 1.73 | 1.20 | 2.11 | 3.98 | 2.86 |
+| kp16_lung | 1.73 | 1.20 | 2.12 | 4.01 | 2.89 |
+| **kp8_thor** | **1.65** | **1.07** | **2.08** | **3.74** | **2.77** |
+| **kp8_lung** | **1.66** | **1.06** | **2.10** | **3.83** | **2.80** |
 
-Keypoints give the largest gain. An 8 mm grid helps only with keypoints. The mask matters only without keypoints.
+Effect of one change at a time (mean change in mm, negative = better):
+
+| Change | Without keypoints | With keypoints |
+|---|---|---|
+| Add keypoints | | −0.28 to −0.66 (better in 16–17 of 19 cases) |
+| Grid 16 to 8 mm | +0.18 (thoracic), +0.16 (lung) | −0.08, −0.07 |
+| Mask thoracic to lung | −0.12 (16 mm), −0.14 (8 mm) | below 0.01 |
+
+- The keypoints give the largest gain. An 8 mm grid helps only together with them.
+- The mask matters only without keypoints.
+- Folding (`folded_pct`) of the 8 mm keypoint runs reaches 0.5–1.2 % of the lung in case_054 and case_056, whose FRC scans are cropped, and at most
+  0.23 % elsewhere. It was not measured for corrField.
+- copd2, copd5 and case_055 are not part of these means.
+
+<details><summary>Per-case mean TRE (all baselines with affine)</summary>
+
+| Case | Thoracic 16 mm | Lung 16 mm | Thoracic 8 mm | Lung 8 mm | corrField | kp16_thor | kp16_lung | kp8_thor | kp8_lung |
+|---|---|---|---|---|---|---|---|---|---|
+| copd1 | 1.67 | 1.37 | 1.87 | 1.69 | 1.11 | 1.21 | 1.19 | 1.13 | 1.11 |
+| copd10 | 2.11 | 1.58 | 3.37 | 1.96 | 1.09 | 1.24 | 1.24 | 1.11 | 1.11 |
+| copd3 | 1.36 | 1.30 | 1.47 | 1.30 | 1.09 | 1.20 | 1.20 | 1.11 | 1.11 |
+| copd4 | 1.89 | 1.86 | 1.81 | 3.74 | 1.07 | 1.28 | 1.25 | 1.09 | 1.09 |
+| copd6 | 2.50 | 1.93 | 2.87 | 2.30 | 1.03 | 1.15 | 1.15 | 1.03 | 1.04 |
+| copd7 | 1.45 | 1.39 | 1.35 | 1.20 | 1.07 | 1.21 | 1.20 | 1.08 | 1.08 |
+| copd8 | 2.62 | 2.63 | 2.33 | 2.70 | 1.06 | 1.26 | 1.27 | 1.06 | 1.06 |
+| copd9 | 1.71 | 1.49 | 1.51 | 1.26 | 0.91 | 1.07 | 1.07 | 0.92 | 0.91 |
+| case_054 | 1.85 | 1.77 | 1.92 | 1.78 | 1.73 | 1.75 | 1.74 | 1.75 | 1.74 |
+| case_056 | 2.24 | 2.28 | 2.32 | 2.33 | 2.31 | 2.25 | 2.26 | 2.33 | 2.34 |
+| case_114 | 1.69 | 1.68 | 1.81 | 1.71 | 1.72 | 1.71 | 1.71 | 1.72 | 1.71 |
+| case_115 | 2.16 | 2.14 | 2.43 | 2.01 | 1.92 | 2.04 | 2.02 | 1.91 | 1.91 |
+| case_116 | 1.87 | 1.82 | 2.27 | 1.91 | 1.78 | 1.80 | 1.83 | 1.80 | 1.84 |
+| case_119 | 2.75 | 2.52 | 3.12 | 2.76 | 2.18 | 2.15 | 2.19 | 2.15 | 2.18 |
+| case_121 | 3.13 | 3.00 | 3.49 | 3.06 | 2.76 | 2.86 | 2.89 | 2.77 | 2.80 |
+| case_122 | 2.27 | 2.13 | 2.33 | 2.17 | 1.46 | 1.51 | 1.49 | 1.51 | 1.49 |
+| case_123 | 2.50 | 2.41 | 2.85 | 2.54 | 2.33 | 2.36 | 2.39 | 2.25 | 2.29 |
+| case_094 | 2.03 | 2.10 | 2.13 | 2.16 | 1.96 | 2.00 | 2.00 | 1.96 | 1.98 |
+| case_097 | 2.83 | 2.88 | 2.74 | 2.81 | 2.77 | 2.84 | 2.86 | 2.75 | 2.77 |
+
+</details>
 
 ## Baseline results
 
